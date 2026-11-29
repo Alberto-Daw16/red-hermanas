@@ -1,0 +1,4 @@
+-- Cifras simuladas (vistas, likes, reposts, respuestas) acordes a los seguidores. Aplicada el 29/11/2026 como
+-- migración `cifras_simuladas_por_seguidores`. Funciones: cifras_post, t_cifras_post, t_cifras_comentario.
+-- Rellenan solo cuando los campos *_sim llegan a 0; no tocan las cuentas de Alberto ni los reposts puros.
+-- El texto completo está en el historial de migraciones de Supabase.
