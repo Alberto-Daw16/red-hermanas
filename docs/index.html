@@ -551,7 +551,7 @@ setInterval(reloj, 15000); reloj();
 async function cargarCuentas() {
   const { data, error } = await sb.from('cuentas').select('*').order('creado');
   if (error) throw error;
-  S.cuentas.clear(); S.porUser.clear();
+  S.cuentas.clear(); S.porUser.clear(); S.cuentasT = Date.now();
   for (const c of data) { S.cuentas.set(c.id, c); S.porUser.set(c.plataforma + ':' + c.usuario.toLowerCase(), c); if (c.tipo === 'alberto') S.yo[c.plataforma] = c; }
   await firmar(data.flatMap(c => [c.avatar_url, c.banner_url]));
 }
@@ -734,6 +734,7 @@ async function ruta() {
   if (!app) return cerrarApp();
   if (!APPS.some(a => a.id === app)) { location.hash = '#/'; return; }
   abrirApp(app);
+  if (Date.now() - (S.cuentasT || 0) > 60e3) { try { await cargarCuentas(); } catch { } }  // cuentas nuevas creadas con la app abierta: sin esto salen como «?»
   try {
     const r = resto.join('/');
     switch (app) {
@@ -1106,7 +1107,7 @@ async function vistaPerfil(usuario) {
   const ban = c.banner_url && S.urls.get(c.banner_url);
   const vivo = enDirecto(c.usuario);
   const fotos = postsR.lista.filter(p => !p.repost_de && p.imagen_url && S.urls.get(p.imagen_url));
-  const tabs = [['posts', 'Posts'], ['resp', 'Respuestas'], ['media', 'Multimedia'], ...(esYo ? [['likes', 'Me gusta']] : [])];
+  const tabs = [['posts', 'Posts'], ['resp', 'Respuestas'], ['media', 'Fotos'], ...(esYo ? [['likes', 'Me gusta']] : [])];
   const tab = tabs.some(x => x[0] === TABP[c.id]) ? TABP[c.id] : 'posts';
   cont().innerHTML = `<div class="perfil">
     <div class="banner">${ban ? `<img src="${esc(ban)}" alt="">` : ''}</div>
@@ -1130,7 +1131,18 @@ async function vistaPerfil(usuario) {
     cont().querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
     const sigue = () => lista.isConnected && TABP[c.id] === t;
     if (t === 'posts') return lista.innerHTML = postsR.lista.map(p => htmlPost(p, postsR.todos)).join('') || vacio('Aún no ha publicado nada.');
-    if (t === 'media') return lista.innerHTML = fotos.length ? `<div class="cuad">${fotos.map(p => `<a href="${R}/p/${p.id}"><img src="${esc(S.urls.get(p.imagen_url))}" loading="lazy" alt=""></a>`).join('')}</div>` : vacio('Sin fotos todavía.');
+    if (t === 'media') {
+      // patch-claude-9: pestaña Fotos tipo Instagram: todas las fotos de sus posts, no solo las de los últimos 50
+      const cuad = F => F.length ? `<div class="cuad">${F.map(p => `<a href="${R}/p/${p.id}"><img src="${esc(S.urls.get(p.imagen_url))}" loading="lazy" alt=""></a>`).join('')}</div>` : vacio('Sin fotos todavía.');
+      lista.innerHTML = cuad(fotos);
+      const mios = S.mios;
+      const todas = await traerPosts(sb.from('v_posts2').select('*').eq('cuenta_id', c.id).is('repost_de', null).not('imagen_url', 'is', null).order('creado', { ascending: false }).limit(300));
+      S.mios = mios;
+      if (!sigue()) return;
+      const F = todas.lista.filter(p => !p.repost_de && p.imagen_url && S.urls.get(p.imagen_url));
+      if (F.length > fotos.length) lista.innerHTML = cuad(F);
+      return;
+    }
     lista.innerHTML = '<div class="cargando">Cargando…</div>';
     const mios = S.mios;
     if (t === 'resp') {
