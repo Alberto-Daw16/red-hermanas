@@ -22,11 +22,11 @@ export function pantallaBloqueo(error = '', soloSalir = false, local = null) {
     <div class="hora chica" id="relojB"></div>
     <div class="caja">${soloSalir ? `<div class="err">${esc(error)}</div><button class="btn borde" id="fuera">Salir</button>` : `
       <div class="pinT" id="pt">Introduce tu código</div>
-      ${!local && !correo ? `<div class="campo"><label>Correo</label><input id="em" type="email" autocomplete="username" inputmode="email"></div>` : ''}
+      ${!local ? `<div class="campo" id="cEm" hidden><label>Correo (solo para recuperar)</label><input id="em" type="email" autocomplete="username" inputmode="email" value="${esc(correo)}"></div>` : ''}
       <div class="pdots" id="pd"><i></i><i></i><i></i><i></i></div>
       <div class="err" id="er" style="text-align:center">${esc(error)}</div>
       <div class="tecl">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button class="nada"></button><button data-n="0">0</button><button class="bor" data-b="1">⌫</button></div>
-      <div class="pinL">${local ? '<button id="otro">Salir</button>' : '<button id="otro">Crear código nuevo</button>'}</div>
+      <div class="pinL">${local ? '<button id="otro">Salir</button>' : '<button id="otro">Crear código nuevo</button><button id="conEm">Entrar con correo</button>'}</div>
 `}
     </div>`;
   $movil.appendChild(b); reloj();
@@ -39,8 +39,25 @@ export function pantallaBloqueo(error = '', soloSalir = false, local = null) {
   const titulo = { entrar: 'Introduce tu código', local: 'Introduce tu código', crear1: 'Elige un código de 4 cifras', crear2: 'Repítelo' };
   const pon = m => { modo = m; $pt.textContent = titulo[m]; pin = ''; puntos(); };
   const cerrar = () => { b.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => { b.remove(); document.removeEventListener('keydown', tecla); }; };
-  const entrar = async p => {
-    if (!em()) { pin = ''; puntos(); return er('Pon tu correo'); }
+  const verCorreo = () => { const c = b.querySelector('#cEm'); if (c) c.hidden = false; };
+  // patch-claude-10: se entra solo con el código (edge function «entrar», bloqueo de 15 min tras 5 fallos). El correo queda escondido, solo para recuperar.
+  const entrarCodigo = async p => {
+    const { data, error } = await sb.functions.invoke('entrar', { body: { codigo: p } });
+    if (!error && data?.access_token) {
+      const r = await sb.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+      if (r.error) return mal(r.error.message);
+      lsS('aq-pin-h', await hashPin(p, r.data.user.id)); sessionStorage.setItem('aq-ok', '1');
+      cerrar(); location.hash = '#/'; arrancar(); return;
+    }
+    let j = {}; try { j = await error?.context?.json(); } catch { }
+    if (j?.error === 'bloqueado') return mal('Demasiados intentos. Espera 15 minutos');
+    if (j?.error === 'codigo') return mal('Código incorrecto');
+    if (em()) return entrarCorreo(p);  // la función no responde: se prueba con el correo recordado
+    verCorreo(); pin = ''; puntos(); er('Ahora no se puede entrar solo con el código: pon tu correo');
+  };
+  const entrar = async p => (b.querySelector('#cEm')?.hidden === false && em()) ? entrarCorreo(p) : entrarCodigo(p);
+  const entrarCorreo = async p => {
+    if (!em()) { verCorreo(); pin = ''; puntos(); return er('Pon tu correo'); }
     const { data, error } = await sb.auth.signInWithPassword({ email: em(), password: PIN_PRE + p });
     if (error) return mal(error.message === 'Invalid login credentials' ? 'Código incorrecto' : error.message);
     lsS('aq-correo', em()); lsS('aq-pin-h', await hashPin(p, data.user.id)); sessionStorage.setItem('aq-ok', '1');
@@ -53,11 +70,11 @@ export function pantallaBloqueo(error = '', soloSalir = false, local = null) {
       else if (modo === 'crear1') { primero = p; pon('crear2'); }
       else if (modo === 'crear2') {
         if (p !== primero) { pon('crear1'); return mal('No coinciden, otra vez'); }
-        if (!em()) { pon('crear1'); return er('Pon tu correo'); }
+        if (!em()) { verCorreo(); pon('crear1'); return er('Pon tu correo'); }
         const { data, error } = await sb.rpc('poner_codigo', { correo: em(), codigo: p });
         if (error) { pon('entrar'); return mal(error.message); }
         if (data !== 'ok') { pon('entrar'); return mal('Cambiar el código está cerrado. Pídeselo a Claude.'); }
-        pon('entrar'); await entrar(p);
+        pon('entrar'); await entrarCorreo(p);
       } else if (modo === 'local') {
         const { data: { session } } = await sb.auth.getSession();
         if (session && await hashPin(p, session.user.id) === lsG('aq-pin-h')) { sessionStorage.setItem('aq-ok', '1'); cerrar(); local(); }
@@ -71,6 +88,7 @@ export function pantallaBloqueo(error = '', soloSalir = false, local = null) {
   b.querySelector('.tecl .bor').onclick = () => pulsa('b');
   const tecla = e => { if (e.target.tagName === 'INPUT') return; if (/^[0-9]$/.test(e.key)) pulsa(e.key); else if (e.key === 'Backspace') pulsa('b'); };
   document.addEventListener('keydown', tecla);
+  const ce = b.querySelector('#conEm'); if (ce) ce.onclick = () => { verCorreo(); ce.remove(); b.querySelector('#em')?.focus(); };
   b.querySelector('#otro').onclick = async () => { if (local) { await sb.auth.signOut(); location.reload(); } else { er(''); pon(modo === 'entrar' ? 'crear1' : 'entrar'); b.querySelector('#otro').textContent = modo === 'entrar' ? 'Crear código nuevo' : 'Ya tengo código'; } };
 }
 export const bloqueoLocal = () => new Promise(res => pantallaBloqueo('', false, res));
