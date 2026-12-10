@@ -1,7 +1,7 @@
 /* marco de las apps, rutas, inicio del móvil y vistas de Raven (Vox) */
 import { splash, vistaAgenda, vistaAjustes, vistaConsumo, vistaGaleria, vistaHilo, vistaHiloChat } from './apps-vistas.js';
 import { vistaMonedero, vistaNocChats, vistaNocDescubrir, vistaNocMD, vistaNocturna } from './nocturna-vistas.js';
-import { aligerar, editarPerfil, enganchar, hoja, propina, redactar } from './raven-acciones.js';
+import { activarAvisos, aligerar, editarPerfil, enganchar, estadoAvisos, hoja, propina, redactar } from './raven-acciones.js';
 import { S, archivados, archivar, cargarCuentas, cargarMio, crece, cuando, cuenta, enDirecto, espectadores, firmar, nResp, postDirecto, proximos, sb, traerPosts } from './raven-datos.js';
 import { $app, $home, $movil, APPS, DOCK, R, avatar, bannerDirecto, cont, esc, hace, htmlPost, icono, num, svg, texto, toast, verif } from './raven-html.js';
 
@@ -31,6 +31,15 @@ export async function pintarHome() {
     <div class="grid">${APPS.filter(a => !DOCK.includes(a.id)).map(a => icono(a.id, badges[a.id])).join('')}</div>
     <div class="puntos"><i class="on"></i></div>
     <div class="dock">${DOCK.map(id => icono(id, badges[id])).join('')}</div>`;
+  // patch-claude-10: si está instalada y los avisos no están activados, se ofrece activarlos (sin suscripción no llega ningún aviso)
+  if (standalone) estadoAvisos().then(av => {
+    if (av !== 'off' || document.getElementById('pideAvisos')) return;
+    const b = document.createElement('button'); b.id = 'pideAvisos'; b.className = 'btn azul';
+    b.style.cssText = 'display:block;margin:10px auto 0;font-size:14px';
+    b.textContent = '🔔 Activar avisos (MD, menciones y respuestas)';
+    b.onclick = async () => { await activarAvisos(); b.remove(); };
+    $home.querySelector('.widgets')?.after(b);
+  }).catch(() => {});
   // widget con lo último de las hermanas
   try {
     const her = [...S.cuentas.values()].filter(c => c.tipo === 'hermana' && c.plataforma === 'x').map(c => c.id);

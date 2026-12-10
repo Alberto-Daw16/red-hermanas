@@ -30,6 +30,8 @@ export function enganchar(root, recargar) {
       const { data: p } = await sb.from('posts').select('encuesta').eq('id', id).single();
       const e = p.encuesta; e.votos = e.votos || e.opciones.map(() => 0); e.votos[i]++; e.voto_alberto = i;
       await sb.from('posts').update({ encuesta: e }).eq('id', id);
+      const caja = t.closest('.enc');  // patch-claude-10: se repinta solo la encuesta, sin recargar la vista (antes saltaba arriba)
+      if (caja) { caja.outerHTML = encuesta({ id, encuesta: e }); return; }
       return recargar();
     }
     if (t.dataset.lkc) {
@@ -255,7 +257,7 @@ export async function activarAvisos() {
   const j = sub.toJSON();
   const { error } = await sb.from('push_subs').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
   if (error) return toast(error.message);
-  toast('Avisos activados'); vistaAjustes();
+  toast('Avisos activados'); if (/ajustes/.test(location.hash)) vistaAjustes();
 }
 export async function desactivarAvisos() {
   const reg = await navigator.serviceWorker.getRegistration();
