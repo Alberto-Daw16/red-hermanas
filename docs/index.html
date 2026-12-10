@@ -571,6 +571,7 @@ async function cargarMio() {
 async function arrancar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return pantallaBloqueo();
+  if (session.user.email && lsG('aq-correo') !== session.user.email) lsS('aq-correo', session.user.email);  // patch-claude-10: el correo, solo la primera vez
   if (lsG('aq-pin-h') && !sessionStorage.getItem('aq-ok')) await bloqueoLocal();
   S.email = session.user.email || '';
   const { data: ok, error } = await sb.rpc('es_alberto');
@@ -590,8 +591,11 @@ async function arrancar() {
 /* ---------- bloqueo con código de 4 cifras ---------- */
 const PIN_PRE = 'aquelarre-pin-';
 async function hashPin(pin, uid) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('aq|' + uid + '|' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-const lsG = k => { try { return localStorage.getItem(k); } catch { return null; } };
-const lsS = (k, v) => { try { localStorage.setItem(k, v); } catch { } };
+// patch-claude-10: lo que hay que recordar (el correo) se guarda también en una cookie de un año, por si el navegador vacía localStorage
+const ckG = k => { const m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; };
+const lsG = k => { let v = null; try { v = localStorage.getItem(k); } catch { } return v ?? (k === 'aq-correo' ? ckG(k) : null); };
+const lsS = (k, v) => { try { localStorage.setItem(k, v); } catch { } if (k === 'aq-correo') document.cookie = `${k}=${encodeURIComponent(v)}; max-age=31536000; path=/; SameSite=Strict; Secure`; };
+try { navigator.storage?.persist?.(); } catch { }
 
 function pantallaBloqueo(error = '', soloSalir = false, local = null) {
   if (!local) { $home.innerHTML = ''; $app.classList.add('oculta'); }
