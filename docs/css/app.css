@@ -448,3 +448,18 @@ td.num,th.num{text-align:right}
 .rfila .n{font-weight:700}
 .rfila .u{font-size:12px;color:var(--tx2)}
 .rfila .rpt{font-family:var(--display);font-weight:800;color:var(--rosa)}
+/* niveles de suscripción */
+.tiers{display:flex;gap:10px;overflow-x:auto;padding:0 16px 14px;scroll-snap-type:x mandatory}
+.tier{flex:0 0 72%;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;padding:14px;background:linear-gradient(160deg,#22121c,#120a0f);border:1px solid rgba(255,61,139,.2);clip-path:var(--corte)}
+.tier.t3{border-color:rgba(255,106,61,.45)}.tier.t4{border-color:rgba(255,211,110,.55);box-shadow:0 0 18px rgba(255,211,110,.12)}
+.tier.mio{border-color:var(--rosa);box-shadow:0 0 16px rgba(255,61,139,.3)}
+.tier .tcab{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tier .tcab b{font-family:var(--display);text-transform:uppercase;letter-spacing:.06em}
+.tier .tcab span{color:var(--brasa);font-weight:800;white-space:nowrap}
+.tier ul{margin:0;padding-left:18px;color:var(--tx2);font-size:13px;line-height:1.45}
+.tier .plazas{font-size:12px;color:#ffd36e}
+.tier .btn{height:38px;margin-top:auto}
+.tier em{font-style:normal;font-weight:700;margin-top:auto;font-size:13px}.tier .tuyo{color:var(--rosa)}.tier .lleno{color:var(--tx2)}
+.cancren{background:none;border:0;padding:0;color:var(--tx2);text-decoration:underline;font:inherit;font-size:13px}
+button.encx{width:100%;text-align:left;color:inherit;font:inherit}
+

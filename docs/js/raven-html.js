@@ -170,13 +170,15 @@ export const CANDADO = '<svg viewBox="0 0 24 24"><path d="M12 1.5a5 5 0 0 0-5 5V
 
 export function mediaNoc(p, N) {
   const img = p.imagen_url && S.urls.get(p.imagen_url);
-  const visible = p.de_pago ? N.desP.has(p.id) : !!N.sus;
+  // Niveles de suscripción (como Fansly): nivel_minimo 0 = seguidores gratis; 1-4 = ese nivel o más. El PPV se paga aparte, salvo desde el nivel 3.
+  const nm = +p.nivel_minimo || 0, nv = N.nivel ?? (N.sus ? 1 : 0);
+  const visible = p.de_pago ? (N.desP.has(p.id) || nv >= 3) : nm === 0 ? (!!N.sus || !!N.sigue) : nv >= nm;
   if (visible) {
     if (img) return `<img class="nocimg" src="${esc(img)}" alt="" loading="lazy">`;
     if (p.media_n || p.oculto || p.de_pago) return `<div class="noimg"><span>${p.media_n ? p.media_n + ' fotos · ' : ''}pendientes de hoja aprobada</span>${p.oculto ? `<p>${esc(p.oculto)}</p>` : ''}</div>`;
     return '';
   }
   if (!p.de_pago && !img && !p.media_n) return '';
-  return `<div class="bloq" ${p.de_pago ? `data-desb="${p.id}"` : 'data-sus="1"'}>${img ? `<img src="${esc(img)}" alt="">` : '<div class="manchas"></div>'}
-    <div class="candado">${CANDADO}<b>${p.de_pago ? 'Desbloquear · ' + eur(p.precio) : 'Suscríbete para verlo'}</b>${p.media_n ? `<span>${p.media_n} fotos</span>` : ''}</div></div>`;
+  return `<div class="bloq" ${p.de_pago ? `data-desb="${p.id}"` : nm > 0 ? `data-sus="${nm}"` : 'data-sus="0"'}>${img ? `<img src="${esc(img)}" alt="">` : '<div class="manchas"></div>'}
+    <div class="candado">${CANDADO}<b>${p.de_pago ? 'Desbloquear · ' + eur(p.precio) : nm > 0 ? `Nivel ${nm}${(N.niveles || []).find(x => x.numero === nm) ? ' · ' + esc(N.niveles.find(x => x.numero === nm).nombre) : ''}` : 'Síguela gratis para verlo'}</b>${p.media_n ? `<span>${p.media_n} fotos</span>` : ''}</div></div>`;
 }

@@ -132,19 +132,24 @@ export async function datosNoc(usuario = 'veenoir') {
   if (!val || !yo) return null;
   const ahora = new Date().toISOString();
   const [sus, todas, des, prop, posts, lk] = await Promise.all([
-    sb.from('suscripciones').select('*').eq('creadora', val.id).gt('hasta', ahora).order('hasta', { ascending: false }).limit(1),
+    sb.from('suscripciones').select('*').eq('creadora', val.id).gt('hasta', ahora).order('nivel', { ascending: false, nullsFirst: false }).order('hasta', { ascending: false }).limit(1),
     sb.from('suscripciones').select('precio'),
     sb.from('desbloqueos').select('post_id,mensaje_id,precio'),
     sb.from('propinas').select('importe'),
     sb.from('v_posts2').select('*').eq('cuenta_id', val.id).is('repost_de', null).order('creado', { ascending: false }).limit(80),
     sb.from('likes').select('post_id').eq('cuenta_id', yo.id),
   ]);
-  const { data: rec } = await sb.from('recargas').select('importe');
+  const [{ data: rec }, { data: niv }, { data: sg }] = await Promise.all([
+    sb.from('recargas').select('importe'),
+    sb.from('niveles').select('numero,nombre,precio,ventajas,plazas,ocupadas_sim').eq('creadora', val.id).order('numero'),
+    sb.from('seguimientos').select('seguido').eq('seguidor', yo.id).eq('seguido', val.id),
+  ]);
   const D = des.data || [];
   const gastado = [...(todas.data || []).map(x => +x.precio), ...D.map(x => +x.precio), ...(prop.data || []).map(x => +x.importe)].reduce((a, b) => a + b, 0);
   const P = posts.data || [];
   await firmar(P.map(p => p.imagen_url));
-  return { val, yo, sus: sus.data?.[0] || null, desP: new Set(D.filter(d => d.post_id).map(d => d.post_id)), desM: new Set(D.filter(d => d.mensaje_id).map(d => d.mensaje_id)), posts: P, likes: new Set((lk.data || []).map(x => x.post_id)), gastado, saldo: Math.round(((rec || []).reduce((a, x) => a + +x.importe, 0) - gastado) * 100) / 100 };
+  const s0 = sus.data?.[0] || null;
+  return { val, yo, sus: s0, nivel: s0 ? (+s0.nivel || 1) : 0, niveles: niv || [], sigue: (sg || []).length > 0, desP: new Set(D.filter(d => d.post_id).map(d => d.post_id)), desM: new Set(D.filter(d => d.mensaje_id).map(d => d.mensaje_id)), posts: P, likes: new Set((lk.data || []).map(x => x.post_id)), gastado, saldo: Math.round(((rec || []).reduce((a, x) => a + +x.importe, 0) - gastado) * 100) / 100 };
 }
 
 export const precioDe = c => (S.nocturna?.precios || {})[c.usuario] || (c.usuario === 'veenoir' ? S.nocturna?.precio_mes : 0) || 9.99;

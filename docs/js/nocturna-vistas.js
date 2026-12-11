@@ -159,11 +159,19 @@ export async function vistaNocturna(usuario = 'veenoir') {
     <div class="quien"><div class="nombre">${esc(c.nombre)}${verif(c)}</div><div class="u">@${esc(c.usuario)} · ${enDirecto(c.usuario) ? `<span style="color:#ff3040">en directo en ${esc(APPS.find(a => a.id === 'vox').nombre)}</span>` : 'disponible'}</div></div>
     ${c.bio ? `<div class="bio">${esc(c.bio)}</div>` : ''}
     <div class="sus">${N.sus
-      ? `<div class="k">Suscrito</div><div style="margin-top:4px">Se renueva el ${new Date(N.sus.hasta).getDate()} ${MES[new Date(N.sus.hasta).getMonth()]}</div>
+      ? `<div class="k">Suscrita · nivel ${N.nivel}${nivelDe(N, N.nivel) ? ' · ' + esc(nivelDe(N, N.nivel).nombre) : ''}</div><div style="margin-top:4px">${N.sus.renovar === false ? 'Termina' : 'Se renueva'} el ${new Date(N.sus.hasta).getDate()} ${MES[new Date(N.sus.hasta).getMonth()]}${N.sus.renovar === false ? '' : ' · <button class="cancren" id="cancren">cancelar renovación</button>'}</div>
          ${bienv ? `<div style="margin-top:8px;color:#ffc2da;font-style:italic">«${esc(bienv)}»</div>` : ''}
          <div class="fila-btn"><a class="btn-n" href="#/nocturna/md/${esc(c.usuario)}">Mensaje</a><button class="btn-n borde" id="tip">Propina</button></div>`
-      : `<div class="k">Suscripción</div><button class="btn-n" id="sus"><span>SUSCRÍBETE</span><span>${eur(precio)} al mes</span></button>`}
+      : N.niveles.length
+        ? `<div class="k">Suscripción</div>${N.sigue ? '<div style="margin-top:4px;color:var(--tx2)">La sigues gratis: ves sus posts abiertos.</div>' : '<button class="btn-n borde" id="seguir"><span>SEGUIR GRATIS</span><span>0 €</span></button>'}`
+        : `<div class="k">Suscripción</div><button class="btn-n" id="sus"><span>SUSCRÍBETE</span><span>${eur(precio)} al mes</span></button>`}
     </div>
+    ${N.niveles.length ? `<div class="nsec"><span>Niveles</span><span class="mini">sube cuando quieras</span></div>
+    <div class="tiers">${N.niveles.map(t => { const lleno = t.plazas && (+t.ocupadas_sim || 0) >= t.plazas, mio = N.nivel === t.numero;
+      return `<div class="tier t${t.numero} ${mio ? 'mio' : ''}"><div class="tcab"><b>${esc(t.nombre)}</b><span>${eur(t.precio)}/mes</span></div>
+        ${(t.ventajas || []).length ? `<ul>${t.ventajas.map(v => `<li>${esc(v)}</li>`).join('')}</ul>` : ''}
+        ${t.plazas ? `<div class="plazas">${Math.max(0, t.plazas - (+t.ocupadas_sim || 0))} de ${t.plazas} plazas libres</div>` : ''}
+        ${mio ? '<em class="tuyo">Tu nivel</em>' : t.numero < N.nivel ? '' : lleno ? '<em class="lleno">Sin plazas</em>' : `<button class="btn azul" data-tier="${t.numero}">${N.sus ? 'Subir a este nivel' : 'Suscribirme'}</button>`}</div>`; }).join('')}</div>` : ''}
     <div class="vinc"><div class="vk"><span>Vuestro vínculo</span><b class="n${vin.n}">${esc(vin.nombre)}</b></div><i class="vbar"><b style="width:${Math.round(vin.prog * 100)}%"></b></i>
       <div class="vs">${vin.falta ? `${vin.falta} puntos para «${esc(vin.siguiente)}» · suben con meses, propinas y mensajes` : 'Ya no hay nada más alto'}</div></div>
     <div class="gasto">Monedero: <b style="color:var(--tx)">${eur(N.saldo)}</b> · llevas gastado ${eur(N.gastado)} · <a href="#/nocturna/monedero">ganar o recargar</a></div>
@@ -177,14 +185,19 @@ export async function vistaNocturna(usuario = 'veenoir') {
   const recargar = () => vistaNocturna(usuario);
   const bs = document.getElementById('sus');
   if (bs) bs.onclick = () => pagar('Suscribirte a ' + esc(c.nombre), 'Un mes. Se renueva solo… de mentira.', precio, async () => {
-    const r = await sb.from('suscripciones').insert({ creadora: c.id, precio, hasta: new Date(Date.now() + 30 * 864e5).toISOString() });
+    const r = await sb.from('suscripciones').insert({ creadora: c.id, precio, nivel: 1, meses: 1, desde: new Date().toISOString(), renovar: true, hasta: new Date(Date.now() + 30 * 864e5).toISOString() });
     if (r.error) return r.error; toast('Suscrito'); recargar();
   });
+  const bseg = document.getElementById('seguir');
+  if (bseg) bseg.onclick = async () => { bseg.disabled = true; const r = await sb.from('seguimientos').insert({ seguidor: N.yo.id, seguido: c.id }); if (r.error) { bseg.disabled = false; return toast(r.error.message); } toast('La sigues'); recargar(); };
+  const bcr = document.getElementById('cancren');
+  if (bcr) bcr.onclick = async () => { const r = await sb.from('suscripciones').update({ renovar: false }).eq('id', N.sus.id); if (r.error) return toast(r.error.message); toast('No se renovará'); recargar(); };
+  $app.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => elegirNivel(N, +b.dataset.tier, recargar));
   const bt = document.getElementById('tip'); if (bt) bt.onclick = () => propina(N, null, recargar);
   document.getElementById('muro').onclick = async e => {
     const t = e.target.closest('[data-desb],[data-sus],[data-lko],[data-tipp]'); if (!t) return;
-    if (t.dataset.sus) return document.getElementById('sus')?.click();
-    if (t.dataset.tipp) return N.sus ? propina(N, +t.dataset.tipp, recargar) : toast('Suscríbete primero');
+    if (t.dataset.sus) { const nm = +t.dataset.sus; if (nm > 0 && N.niveles.length) return elegirNivel(N, nm, recargar); return (document.getElementById('seguir') || document.getElementById('sus'))?.click(); }
+    if (t.dataset.tipp) return N.sus || N.sigue ? propina(N, +t.dataset.tipp, recargar) : toast('Síguela primero');
     if (t.dataset.desb) {
       const p = N.posts.find(x => x.id === +t.dataset.desb);
       return pagar('Desbloquear', `${esc(p.texto || 'Contenido de pago')}${p.media_n ? ` · ${p.media_n} fotos` : ''}`, p.precio, async () => {
@@ -238,4 +251,31 @@ export async function vistaNocMD(usuario = 'veenoir') {
       vistaNocMD(usuario);
     };
   }
+}
+
+/* ---------- Nocturna: niveles de suscripción (reglas tipo Fansly del motor) ---------- */
+const nivelDe = (N, k) => (N.niveles || []).find(t => t.numero === k);
+const DTO = { 1: 0, 3: .10, 6: .15, 12: .20 };
+const precioMeses = (t, m) => Math.round(+t.precio * m * (1 - DTO[m]) * 100) / 100;
+function elegirNivel(N, k, alAcabar) {
+  const t = nivelDe(N, k); if (!t) return;
+  if (t.plazas && (+t.ocupadas_sim || 0) >= t.plazas) return toast('Sin plazas');
+  const c = N.val, ahora = new Date();
+  const hasta = m => { const d = new Date(ahora); d.setMonth(d.getMonth() + m); return d.toISOString(); };
+  if (N.sus) {  // subir: inmediato, 1 mes a precio completo y sin devolver lo que queda del nivel anterior
+    return pagar(`Subir a «${esc(t.nombre)}»`, `Nivel ${k} con ${esc(c.nombre)} desde ya. Lo que quedaba del nivel ${N.nivel} no se devuelve.`, +t.precio, async () => {
+      const a = await sb.from('suscripciones').update({ hasta: ahora.toISOString(), renovar: false }).eq('id', N.sus.id); if (a.error) return a.error;
+      const b = await sb.from('suscripciones').insert({ creadora: c.id, nivel: k, meses: 1, desde: ahora.toISOString(), hasta: hasta(1), renovar: true, precio: +t.precio }); if (b.error) return b.error;
+      toast(`Nivel ${k}: ${t.nombre}`); alAcabar && alAcabar();
+    });
+  }
+  const m = hoja(`<h3>${esc(t.nombre)} · ${esc(c.nombre)}</h3><div class="p">¿Cuántos meses? Cuantos más, más barato.</div>
+    <div class="encs">${[1, 3, 6, 12].map(x => `<button class="encx listo" data-m="${x}"><div class="cuerpo"><b>${x} ${x === 1 ? 'mes' : 'meses'}</b><span>${DTO[x] ? `−${DTO[x] * 100} %` : 'sin descuento'}</span></div><em>${eur(precioMeses(t, x))}</em></button>`).join('')}</div>
+    <button style="width:100%;height:44px;margin-top:6px;color:var(--tx2)" id="nom">Cancelar</button>`);
+  m.querySelector('#nom').onclick = () => m.remove();
+  m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const x = +b.dataset.m, pr = precioMeses(t, x); m.remove();
+    pagar(`Suscribirte a ${esc(c.nombre)}`, `«${esc(t.nombre)}» · ${x} ${x === 1 ? 'mes' : 'meses'}. Se renueva solo… de mentira.`, pr, async () => {
+      const r = await sb.from('suscripciones').insert({ creadora: c.id, nivel: k, meses: x, desde: ahora.toISOString(), hasta: hasta(x), renovar: true, precio: pr }); if (r.error) return r.error;
+      toast('Suscrita'); alAcabar && alAcabar();
+    }); });
 }
