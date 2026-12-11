@@ -7,7 +7,7 @@ export const SB_URL = 'https://wtxiqvzercgharibvubw.supabase.co';
 export const SB_KEY = 'sb_publishable_pX2v_ef5m1pjFfAEKiZEgw_xsEgixkC';
 export const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'red-hermanas' } });
 
-export const S = { plat: 'x', cuentas: new Map(), porUser: new Map(), yo: {}, likes: new Set(), likesC: new Set(), mios: new Set(), sigo: new Set(), red: '', urls: new Map(), noLeidos: 0, limite: 40, pestana: 'parati', email: '', appAbierta: null, origen: null };
+export const S = { plat: 'x', cuentas: new Map(), porUser: new Map(), yo: {}, likes: new Set(), likesC: new Set(), mios: new Set(), sigo: new Set(), red: '', urls: new Map(), noLeidos: 0, limite: 40, pestana: 'parati', email: '', appAbierta: null, origen: null, scrollPos: {}, hashMarco: '' };
 
 export async function firmar(rutas) {
   const falta = [...new Set(rutas.filter(r => r && !S.urls.has(r)))];
@@ -150,15 +150,18 @@ export async function datosNoc(usuario = 'veenoir') {
 export const precioDe = c => (S.nocturna?.precios || {})[c.usuario] || (c.usuario === 'veenoir' ? S.nocturna?.precio_mes : 0) || 9.99;
 export const creadoras = () => [...S.cuentas.values()].filter(c => c.plataforma === 'of' && c.tipo !== 'alberto').sort((a, b) => (b.tipo === 'hermana') - (a.tipo === 'hermana'));
 
+/* recargas que salen de «Encargos de hoy» (se guardan sus ids en este aparato) */
+export const ganados = () => { try { return new Set(JSON.parse(localStorage.getItem('noc_ganado') || '[]')); } catch { return new Set(); } };
+
 /* monedero: dinero de mentira. saldo = lo recargado menos lo gastado (suscripciones, desbloqueos y propinas) */
 export async function movimientosNoc() {
   const [r, s, d, p] = await Promise.all([
-    sb.from('recargas').select('importe,creado'), sb.from('suscripciones').select('precio,creado,creadora'),
+    sb.from('recargas').select('id,importe,creado'), sb.from('suscripciones').select('precio,creado,creadora'),
     sb.from('desbloqueos').select('precio,creado,post_id,mensaje_id'), sb.from('propinas').select('importe,creado,para'),
   ]);
   const nom = id => cuenta(id)?.nombre || 'una creadora';
   return [
-    ...(r.data || []).map(x => ({ t: 'Recarga', s: 'Tarjeta •••• 0000', n: +x.importe, f: x.creado })),
+    ...(r.data || []).map(x => ganados().has(x.id) ? ({ t: 'Encargo cumplido', s: 'Ganado en el aquelarre', n: +x.importe, f: x.creado }) : ({ t: 'Recarga', s: 'Tarjeta •••• 0000', n: +x.importe, f: x.creado })),
     ...(s.data || []).map(x => ({ t: 'Suscripción', s: nom(x.creadora), n: -x.precio, f: x.creado })),
     ...(d.data || []).map(x => ({ t: 'Desbloqueo', s: x.mensaje_id ? 'Mensaje de pago' : 'Post de pago', n: -x.precio, f: x.creado })),
     ...(p.data || []).map(x => ({ t: 'Propina', s: nom(x.para), n: -x.importe, f: x.creado })),

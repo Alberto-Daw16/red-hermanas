@@ -1,32 +1,123 @@
 /* vistas de Nocturna y monedero */
-import { pagar, propina, recargar } from './raven-acciones.js';
-import { S, creadoras, crece, cuenta, datosNoc, enDirecto, firmar, precioDe, saldoNoc, sb } from './raven-datos.js';
+import { hoja, pagar, propina, recargar } from './raven-acciones.js';
+import { S, ganados, creadoras, crece, cuenta, datosNoc, enDirecto, firmar, precioDe, saldoNoc, sb } from './raven-datos.js';
 import { $app, APPS, CANDADO, MES, avatar, cont, esc, eur, hace, mediaNoc, num, svg, texto, toast, verif } from './raven-html.js';
 import { marco } from './raven-vistas.js';
 
 export function navNoc() {
   const h = location.hash;
   return `<nav class="nav"><div class="in">
-    <a href="#/nocturna" class="${h === '#/nocturna' || h.startsWith('#/nocturna/c/') ? 'on' : ''}">${svg('casa')}</a>
+    <a href="#/nocturna" class="${h === '#/nocturna' || h.startsWith('#/nocturna/c/') ? 'on' : ''}">${svg('llama')}</a>
+    <a href="#/nocturna/ranking" class="${h === '#/nocturna/ranking' ? 'on' : ''}">${svg('corona')}</a>
     <a href="#/nocturna/md" class="${h.startsWith('#/nocturna/md') ? 'on' : ''}">${svg('sobre')}${S.noLeidosOf ? `<span class="punto">${S.noLeidosOf}</span>` : ''}</a>
     <a href="#/nocturna/monedero" class="${h === '#/nocturna/monedero' ? 'on' : ''}">${svg('cartera')}</a>
+    <a href="#/">${svg('casa')}</a>
   </div></nav>`;
 }
-
 export async function vistaNocDescubrir() {
-  marco('', '<div class="cargando">Cargando…</div>', { top: false, nav: navNoc(), clase: 'noc' });
+  marco('', '<div class="cargando">Cargando…</div>', { top: false, nav: navNoc(), clase: 'noc noc2' });
   const ahora = new Date().toISOString();
-  const { data: sus } = await sb.from('suscripciones').select('creadora').gt('hasta', ahora);
+  const [{ data: sus }, { saldo }, V, E] = await Promise.all([sb.from('suscripciones').select('creadora').gt('hasta', ahora), saldoNoc(), vinculos(), encargosHoy()]);
   const suscrito = new Set((sus || []).map(x => x.creadora));
   const lista = creadoras();
-  const { saldo } = await saldoNoc();
-  cont().innerHTML = `<div class="titulo-grande">${esc(APPS.find(a => a.id === 'nocturna').nombre)}</div>
-    <a class="mon" href="#/nocturna/monedero"><div><div class="k">Monedero</div><div class="v">${eur(saldo)}</div></div><span class="btn azul">Recargar</span></a>
-    <div style="padding:0 16px 8px;color:var(--tx2)">Creadoras</div>
-    ${lista.map(c => { const ban = c.banner_url && S.urls.get(c.banner_url); return `<a class="tcrea" href="#/nocturna/c/${esc(c.usuario)}">
-      <div class="tban">${ban ? `<img src="${esc(ban)}" alt="">` : ''}</div>
-      <div class="tfila">${avatar(c)}<div class="cuerpo"><div class="cab"><span class="n">${esc(c.nombre)}</span>${verif(c)}</div><div class="u" style="color:var(--tx2)">@${esc(c.usuario)}</div></div>
-      ${suscrito.has(c.id) ? '<span class="chip-sus">Suscrito</span>' : `<span class="chip-precio">${eur(precioDe(c))}/mes</span>`}</div></a>`; }).join('')}`;
+  const pend = E.filter(e => e.listo && !e.cobrado).length;
+  cont().innerHTML = `<header class="nhero"><div class="sello">${svg('llama')}</div><div class="marca">${esc(APPS.find(a => a.id === 'nocturna').nombre)}</div><div class="lema">Lo que no se enseña en Raven</div></header>
+    <div class="nbar">
+      <a class="nmon" href="#/nocturna/monedero"><span class="k">Monedero</span><span class="v">${eur(saldo)}</span></a>
+      <button class="nenc ${pend ? 'pend' : ''}" id="enc">${svg('moneda')}<span>${pend ? `${pend} encargo${pend > 1 ? 's' : ''} por cobrar` : 'Encargos de hoy'}</span></button>
+    </div>
+    <div class="nsec"><span>Creadoras</span><a href="#/nocturna/ranking">Ranking ${svg('chev')}</a></div>
+    <div class="ngrid">${lista.map(c => { const ban = c.banner_url && S.urls.get(c.banner_url); const v = V.get(c.id) || nivelVinculo(0); return `<a class="ncard" href="#/nocturna/c/${esc(c.usuario)}">
+      <div class="nfoto">${ban ? `<img src="${esc(ban)}" alt="" loading="lazy">` : ''}<span class="nlvl n${v.n}">${esc(v.nombre)}</span></div>
+      <div class="ninfo">${avatar(c)}<div class="cuerpo"><div class="n">${esc(c.nombre)}</div><div class="u">@${esc(c.usuario)}</div></div></div>
+      <div class="npie">${suscrito.has(c.id) ? '<span class="chip-sus">Suscrito</span>' : `<span class="chip-precio">${eur(precioDe(c))}/mes</span>`}<i class="vbar"><b style="width:${Math.round(v.prog * 100)}%"></b></i></div></a>`; }).join('')}</div>`;
+  document.getElementById('enc').onclick = () => hojaEncargos(vistaNocDescubrir);
+}
+/* ---------- Nocturna: vínculo con cada creadora (sale de lo que haces: meses, propinas y mensajes) ---------- */
+const NIVELES = [[0, 'Desconocido'], [10, 'Curioso'], [40, 'Habitual'], [100, 'Favorito'], [220, 'Devoto'], [450, 'Atado al aquelarre']];
+function nivelVinculo(p) {
+  let n = 0; while (n + 1 < NIVELES.length && p >= NIVELES[n + 1][0]) n++;
+  const sig = NIVELES[n + 1];
+  return { n, nombre: NIVELES[n][1], puntos: Math.round(p), prog: sig ? (p - NIVELES[n][0]) / (sig[0] - NIVELES[n][0]) : 1, falta: sig ? Math.ceil(sig[0] - p) : 0, siguiente: sig ? sig[1] : '' };
+}
+async function vinculos() {
+  const yo = S.yo.of; const P = new Map();
+  const suma = (id, x) => P.set(id, (P.get(id) || 0) + x);
+  const [s, pr, m] = await Promise.all([
+    sb.from('suscripciones').select('creadora'), sb.from('propinas').select('para,importe'),
+    yo ? sb.from('mensajes').select('para').eq('plataforma', 'of').eq('de', yo.id).limit(2000) : { data: [] },
+  ]);
+  (s.data || []).forEach(x => suma(x.creadora, 15));
+  (pr.data || []).forEach(x => suma(x.para, +x.importe));
+  (m.data || []).forEach(x => suma(x.para, 2));
+  const V = new Map(); P.forEach((p, id) => V.set(id, nivelVinculo(p)));
+  return V;
+}
+/* ---------- Nocturna: encargos diarios para ganar dinero (de mentira) sin recargar ---------- */
+const hoyIso = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
+const claveHoy = () => new Date().toLocaleDateString('sv-SE');
+const cobrados = () => JSON.parse(localStorage.getItem('noc_cobrado_' + claveHoy()) || '[]');
+async function encargosHoy() {
+  const desde = hoyIso(), yo = S.yo;
+  const [m, c, l] = await Promise.all([
+    yo.of ? sb.from('mensajes').select('id', { count: 'exact', head: true }).eq('plataforma', 'of').eq('de', yo.of.id).gte('creado', desde) : { count: 0 },
+    yo.x ? sb.from('comentarios').select('id', { count: 'exact', head: true }).eq('cuenta_id', yo.x.id).gte('creado', desde) : { count: 0 },
+    sb.from('propinas').select('id', { count: 'exact', head: true }).gte('creado', desde),
+  ]);
+  const hechos = cobrados();
+  return [
+    { id: 'pasar', t: 'Pásate por el aquelarre', d: 'Entrar hoy en Nocturna', imp: 5, listo: true },
+    { id: 'charla', t: 'Dale conversación a una creadora', d: 'Escribe un mensaje en Nocturna', imp: 8, listo: (m.count || 0) > 0 },
+    { id: 'raven', t: 'Haz ruido en Raven', d: 'Comenta en cualquier post', imp: 6, listo: (c.count || 0) > 0 },
+    { id: 'mecenas', t: 'Mecenas de la noche', d: 'Deja una propina (te devuelven una parte)', imp: 4, listo: (l.count || 0) > 0 },
+  ].map(e => ({ ...e, cobrado: hechos.includes(e.id) }));
+}
+async function hojaEncargos(alAcabar) {
+  const E = await encargosHoy();
+  const m = hoja(`<h3>Encargos de hoy</h3><div class="p">Cumple y cobra. Se renuevan cada día a medianoche.</div>
+    <div class="encs">${E.map(e => `<div class="encx ${e.cobrado ? 'hecho' : e.listo ? 'listo' : ''}"><div class="cuerpo"><b>${esc(e.t)}</b><span>${esc(e.d)}</span></div>
+      ${e.cobrado ? '<em>Cobrado</em>' : e.listo ? `<button class="btn azul" data-e="${e.id}">+${eur(e.imp)}</button>` : `<em>+${eur(e.imp)}</em>`}</div>`).join('')}</div>
+    <button style="width:100%;height:44px;margin-top:6px;color:var(--tx2)" id="noe">Cerrar</button>`);
+  m.querySelector('#noe').onclick = () => { m.remove(); alAcabar && alAcabar(); };
+  m.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => {
+    const e = E.find(x => x.id === b.dataset.e); b.disabled = true;
+    const { data, error } = await sb.from('recargas').insert({ importe: e.imp }).select('id').single();
+    if (error) { b.disabled = false; return toast(error.message); }
+    localStorage.setItem('noc_ganado', JSON.stringify([...ganados(), data.id]));
+    localStorage.setItem('noc_cobrado_' + claveHoy(), JSON.stringify([...cobrados(), e.id]));
+    b.outerHTML = '<em>Cobrado</em>'; toast(`+${eur(e.imp)} al monedero`);
+  });
+}
+/* ---------- Nocturna: ranking semanal ---------- */
+export async function vistaNocRanking() {
+  marco('Ranking', '<div class="cargando">Cargando…</div>', { nav: navNoc(), clase: 'noc noc2', sub: 'Esta semana en Nocturna' });
+  const lista = creadoras(), hace7 = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [{ data: P }, V] = await Promise.all([
+    lista.length ? sb.from('v_posts2').select('cuenta_id,likes_sim,n_comentarios').in('cuenta_id', lista.map(c => c.id)).gt('creado', hace7).limit(2000) : { data: [] },
+    vinculos(),
+  ]);
+  // Fuente oficial: ranking_semana (la rellena el motor los lunes y la publica @nocturna_top). Respaldo: likes + comentarios de 7 días.
+  const { data: RS } = await sb.from('ranking_semana').select('semana,cuenta_id,puesto,suscriptores_sim,ingresos_sim,cambio').order('semana', { ascending: false }).limit(200);
+  const semana = RS?.[0]?.semana, oficial = (RS || []).filter(r => r.semana === semana);
+  const pts = new Map(lista.map(c => [c.id, 0])), extra = new Map();
+  let orden, criterio;
+  if (oficial.length) {
+    const porId = new Map(lista.map(c => [c.id, c]));
+    oficial.sort((a, b) => a.puesto - b.puesto);
+    orden = oficial.map(r => porId.get(r.cuenta_id)).filter(Boolean);
+    oficial.forEach(r => { pts.set(r.cuenta_id, +r.suscriptores_sim || 0); extra.set(r.cuenta_id, r.cambio); });
+    criterio = 'suscriptores · ranking oficial del lunes';
+  } else {
+    (P || []).forEach(p => pts.set(p.cuenta_id, (pts.get(p.cuenta_id) || 0) + (+p.likes_sim || 0) + 3 * (+p.n_comentarios || 0)));
+    orden = [...lista].sort((a, b) => pts.get(b.id) - pts.get(a.id));
+    criterio = 'likes + comentarios de 7 días';
+  }
+  const flecha = id => { const c = +extra.get(id); return !c ? '' : c > 0 ? `<em class="sube">▲${c}</em>` : `<em class="baja">▼${-c}</em>`; };
+  const top = orden.slice(0, 3), resto = orden.slice(3);
+  const fila = (c, i) => { const v = V.get(c.id) || nivelVinculo(0); return `<a class="rfila" href="#/nocturna/c/${esc(c.usuario)}"><span class="pos">${i + 1}</span>${avatar(c)}<div class="cuerpo"><div class="n">${esc(c.nombre)}</div><div class="u">Tu vínculo: ${esc(v.nombre)}</div></div><span class="rpt">${num(pts.get(c.id))}${flecha(c.id)}</span></a>`; };
+  cont().innerHTML = `<div class="podio">${[1, 0, 2].filter(i => top[i]).map(i => `<a class="pod p${i + 1}" href="#/nocturna/c/${esc(top[i].usuario)}">${avatar(top[i])}<b>${esc(top[i].nombre)}</b><span>${num(pts.get(top[i].id))}</span><i>${i + 1}</i></a>`).join('')}</div>
+    <div class="nsec"><span>Clasificación</span><span class="mini">${criterio}</span></div>
+    ${resto.map((c, k) => fila(c, k + 3)).join('') || '<div class="vacio">Cuando haya más creadoras, salen aquí.</div>'}`;
 }
 export async function vistaNocChats() {
   marco('Mensajes', '<div class="cargando">Cargando…</div>', { nav: navNoc() });
@@ -43,16 +134,19 @@ export async function vistaNocChats() {
 export async function vistaMonedero() {
   marco('Monedero', '<div class="cargando">Cargando…</div>', { nav: navNoc(), clase: 'noc' });
   const { saldo, M } = await saldoNoc();
-  cont().innerHTML = `<div class="mon" style="margin-top:16px"><div><div class="k">Saldo</div><div class="v">${eur(saldo)}</div></div><button class="btn azul" id="rec">Recargar</button></div>
+  cont().innerHTML = `<div class="mon" style="margin-top:16px"><div><div class="k">Saldo</div><div class="v">${eur(saldo)}</div></div><button class="btn azul" id="gan">Ganar</button></div>
+    <button class="recsec" id="rec">o recargar con tarjeta</button>
     <div class="seccion">Movimientos</div>
     ${M.map(m => `<div class="mov"><div class="cuerpo"><div><b>${m.t}</b></div><div class="s">${esc(m.s)} · ${hace(m.f)}</div></div><span class="imp ${m.n > 0 ? 'mas' : ''}">${m.n > 0 ? '+' : '−'}${eur(Math.abs(m.n))}</span></div>`).join('') || '<div class="vacio">Sin movimientos. Recarga para suscribirte, desbloquear o dejar propina.</div>'}`;
   document.getElementById('rec').onclick = () => recargar(vistaMonedero);
+  document.getElementById('gan').onclick = () => hojaEncargos(vistaMonedero);
 }
 
 export async function vistaNocturna(usuario = 'veenoir') {
   marco('', '<div class="cargando">Cargando…</div>', { top: false, nav: navNoc(), clase: 'noc' });
-  const N = await datosNoc(usuario);
+  const [N, V] = await Promise.all([datosNoc(usuario), vinculos().catch(() => new Map())]);
   if (!N) return cont().innerHTML = '<div class="vacio" style="padding-top:120px"><h2>Nocturna</h2>Esta creadora no existe.</div>';
+  const vin = V.get(N.val.id) || nivelVinculo(0);
   const precio = precioDe(N.val);
   const fotos = N.posts.reduce((a, p) => a + (p.media_n || (p.imagen_url ? 1 : 0)), 0);
   const likes = N.posts.reduce((a, p) => a + crece(p.likes_sim, p.creado, 4) + (N.likes.has(p.id) ? 1 : 0), 0);
@@ -70,7 +164,9 @@ export async function vistaNocturna(usuario = 'veenoir') {
          <div class="fila-btn"><a class="btn-n" href="#/nocturna/md/${esc(c.usuario)}">Mensaje</a><button class="btn-n borde" id="tip">Propina</button></div>`
       : `<div class="k">Suscripción</div><button class="btn-n" id="sus"><span>SUSCRÍBETE</span><span>${eur(precio)} al mes</span></button>`}
     </div>
-    <div class="gasto">Monedero: <b style="color:var(--tx)">${eur(N.saldo)}</b> · llevas gastado ${eur(N.gastado)} · <a href="#/nocturna/monedero">recargar</a></div>
+    <div class="vinc"><div class="vk"><span>Vuestro vínculo</span><b class="n${vin.n}">${esc(vin.nombre)}</b></div><i class="vbar"><b style="width:${Math.round(vin.prog * 100)}%"></b></i>
+      <div class="vs">${vin.falta ? `${vin.falta} puntos para «${esc(vin.siguiente)}» · suben con meses, propinas y mensajes` : 'Ya no hay nada más alto'}</div></div>
+    <div class="gasto">Monedero: <b style="color:var(--tx)">${eur(N.saldo)}</b> · llevas gastado ${eur(N.gastado)} · <a href="#/nocturna/monedero">ganar o recargar</a></div>
     <div id="muro">${N.posts.map(p => `<article class="nocp">
       <div class="cab">${avatar(c)}<span class="n">${esc(c.nombre)}</span>${verif(c)}<span class="t">· ${hace(p.creado)}</span>${p.de_pago ? `<span class="t" style="margin-left:auto;color:#ff8ab8">${eur(p.precio)}</span>` : ''}</div>
       ${p.texto ? `<div class="tx">${esc(p.texto)}</div>` : ''}

@@ -1,6 +1,6 @@
 /* marco de las apps, rutas, inicio del móvil y vistas de Raven (Vox) */
 import { splash, vistaAgenda, vistaAjustes, vistaConsumo, vistaGaleria, vistaHilo, vistaHiloChat } from './apps-vistas.js';
-import { vistaMonedero, vistaNocChats, vistaNocDescubrir, vistaNocMD, vistaNocturna } from './nocturna-vistas.js';
+import { vistaMonedero, vistaNocChats, vistaNocDescubrir, vistaNocMD, vistaNocRanking, vistaNocturna } from './nocturna-vistas.js';
 import { activarAvisos, aligerar, editarPerfil, enganchar, estadoAvisos, hoja, propina, redactar } from './raven-acciones.js';
 import { S, archivados, archivar, cargarCuentas, cargarMio, crece, cuando, cuenta, enDirecto, espectadores, firmar, nResp, postDirecto, proximos, sb, traerPosts } from './raven-datos.js';
 import { $app, $home, $movil, APPS, DOCK, R, avatar, bannerDirecto, cont, esc, hace, htmlPost, icono, num, svg, texto, toast, verif } from './raven-html.js';
@@ -81,6 +81,8 @@ export const aCasa = () => { location.hash = '#/'; };
 /* marco de una app: cabecera + contenido + barra de abajo opcional */
 export function marco(titulo, html, { atras = false, sub = '', extra = '', nav = null, clase = '', top = true } = {}) {
   $app.querySelectorAll('.modal').forEach(m => m.remove());
+  const previo = document.getElementById('main');
+  if (previo && S.hashMarco) S.scrollPos[S.hashMarco] = previo.scrollTop;  // al volver a esta vista (o al repintarla) se queda donde estabas
   $app.innerHTML = `
   ${top ? `<div class="top"><div class="fila">
     ${atras ? `<button class="atras" id="btAtras">${svg('atras')}</button>` : ''}
@@ -91,6 +93,18 @@ export function marco(titulo, html, { atras = false, sub = '', extra = '', nav =
   <button class="indicador" id="btCasa" aria-label="Inicio"><i></i></button>`;
   const at = document.getElementById('btAtras'); if (at) at.onclick = () => history.back();
   document.getElementById('btCasa').onclick = aCasa;
+  S.hashMarco = location.hash;
+  const y = S.scrollPos[location.hash];
+  if (y > 0 && !/\/md\//.test(location.hash)) restaurarScroll(document.getElementById('main'), y);  // los chats van abajo del todo, como siempre
+}
+/* el contenido llega después (await): espera a que haya altura suficiente y deja el scroll donde estaba */
+export function restaurarScroll(main, y) {
+  if (!main) return;
+  const listo = () => { if (!main.isConnected) return true; if (main.scrollHeight - main.clientHeight >= y - 2) { main.scrollTop = y; return true; } return false; };
+  if (listo()) return;
+  const mo = new MutationObserver(() => { if (listo()) mo.disconnect(); });
+  mo.observe(main, { childList: true, subtree: true });
+  setTimeout(() => { mo.disconnect(); if (main.isConnected && !listo()) main.scrollTop = y; }, 4000);
 }
 
 export async function ruta() {
@@ -117,7 +131,7 @@ export async function ruta() {
       case 'hilo': return r ? vistaHiloChat(r) : vistaHilo();
       case 'agenda': return vistaAgenda();
       case 'ajustes': return vistaAjustes();
-            case 'nocturna': { let m; if ((m = r.match(/^c\/(.+)$/))) return vistaNocturna(m[1]); if ((m = r.match(/^md\/(.+)$/))) return vistaNocMD(m[1]); if (r === 'md') return vistaNocChats(); if (r === 'monedero') return vistaMonedero(); return vistaNocDescubrir(); }
+            case 'nocturna': { let m; if ((m = r.match(/^c\/(.+)$/))) return vistaNocturna(m[1]); if ((m = r.match(/^md\/(.+)$/))) return vistaNocMD(m[1]); if (r === 'md') return vistaNocChats(); if (r === 'monedero') return vistaMonedero(); if (r === 'ranking') return vistaNocRanking(); return vistaNocDescubrir(); }
       case 'galeria': return vistaGaleria();
       case 'sonar': return splash('sonar', 'Sonar', 'Los covers y canciones de Yoruha, cuando Shiro empiece a sacarlos.');
     }
@@ -132,9 +146,10 @@ export function navVox() {
   const h = location.hash, yo = S.yo.x?.usuario || '';
   const it = (r, ico, on, badge = '') => `<a href="${r}" class="${on ? 'on' : ''}">${svg(ico)}${badge}</a>`;
   return `<nav class="nav"><div class="in">
-    ${it(R, 'casa', h === R)}
+    ${it(R, 'llama', h === R)}
     ${it(R + '/md', 'sobre', h.startsWith(R + '/md'), S.noLeidos ? `<span class="punto">${S.noLeidos}</span>` : '')}
     ${it(R + '/u/' + yo, 'persona', h === R + '/u/' + yo)}
+    ${it('#/', 'casa', false)}
   </div></nav>`;
 }
 
