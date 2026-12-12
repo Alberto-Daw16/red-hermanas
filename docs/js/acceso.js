@@ -31,6 +31,8 @@ export function pantallaBloqueo(error = '', soloSalir = false, local = null) {
     </div>`;
   $movil.appendChild(b); reloj();
   if (soloSalir) { b.querySelector('#fuera').onclick = async () => { await sb.auth.signOut(); location.reload(); }; return; }
+  // 12/12: despierta la función «entrar» mientras se teclea (un cuerpo vacío responde «formato» al momento y no cuenta como intento)
+  if (!local) sb.functions.invoke('entrar', { body: {} }).catch(() => {});
   let modo = local ? 'local' : 'entrar', pin = '', primero = '', fallos = 0, ocupado = false;
   const $pt = b.querySelector('#pt'), $pd = b.querySelector('#pd'), er = m => b.querySelector('#er').textContent = m;
   const em = () => (b.querySelector('#em')?.value || correo).trim();

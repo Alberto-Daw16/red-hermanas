@@ -286,9 +286,11 @@ td.num,th.num{text-align:right}
 .mon .v{font-size:26px;font-weight:800;margin-top:2px}
 .mon .btn{flex:none}
 .mov{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.mov .cuerpo{flex:1;min-width:0}
+.mov .imp{margin-left:auto}
 .mov .cuerpo .s{color:var(--tx2);font-size:13px}
 .mov .imp{font-weight:700;white-space:nowrap}
-.mov .imp.mas{color:#7cd992}
+.mov .imp.mas{color:#7cd992;display:inline;width:auto;padding:0}
 .bb.pago .bloq{height:170px;margin:8px 0 0;border-radius:12px;min-width:210px}
 .hoja{background:#16101a;border-radius:20px 20px 0 0;padding:18px 16px calc(var(--sb) + 18px)}
 .hoja h3{margin:0 0 4px}
@@ -462,4 +464,11 @@ td.num,th.num{text-align:right}
 .tier em{font-style:normal;font-weight:700;margin-top:auto;font-size:13px}.tier .tuyo{color:var(--rosa)}.tier .lleno{color:var(--tx2)}
 .cancren{background:none;border:0;padding:0;color:var(--tx2);text-decoration:underline;font:inherit;font-size:13px}
 button.encx{width:100%;text-align:left;color:inherit;font:inherit}
+/* carrusel de fotos de fondo (12/12): la foto va detrás del sello, el grano y una veladura oscura */
+.fondo .fc{position:absolute;inset:0;z-index:0;overflow:hidden}
+.fondo .fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 2.2s ease;transform:scale(1.06);filter:saturate(.85) contrast(1.05)}
+.fondo .fc img.on{opacity:.62;animation:kenburns 16s ease-out forwards}
+.fondo .fc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,7,9,.55) 0%,rgba(10,7,9,.15) 35%,rgba(10,7,9,.35) 65%,rgba(10,7,9,.85) 100%),radial-gradient(60% 40% at 50% 110%,rgba(255,106,61,.25),transparent)}
+.fondo:before,.fondo:after{z-index:1}
+@keyframes kenburns{from{transform:scale(1.06)}to{transform:scale(1.14) translateY(-1.5%)}}
 

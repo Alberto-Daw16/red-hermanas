@@ -98,12 +98,14 @@ export async function vistaAjustes() {
       <div class="it"><span class="k">Tu usuario en ${esc(APPS.find(a => a.id === 'vox').nombre)}</span><span class="v">@${esc(S.yo.x?.usuario || '—')}</span></div>
       <div class="it"><span class="k">Versión</span><span class="v">${build}</span></div>
     </div>
+    <div class="lista"><div class="it"><span class="k">Fondo con fotos de ellas</span><button class="btn ${localStorage.getItem('aq-fondo') === 'off' ? 'azul' : 'borde'}" id="fondoF" style="height:32px">${localStorage.getItem('aq-fondo') === 'off' ? 'Activar' : 'Quitar'}</button></div></div>
     <div class="lista">
       <div class="it"><span class="k">Avisos al móvil</span>${av === 'no' ? '<span class="v">solo desde la pantalla de inicio</span>' : `<button class="btn ${av === 'si' ? 'borde' : 'azul'}" id="avisos" style="height:32px">${av === 'si' ? 'Desactivar' : 'Activar'}</button>`}</div>
       <div class="it"><span class="k" style="color:var(--tx2);font-size:13px">Te avisa cuando publiquen, te mencionen o te escriban. Calla de 0:00 a 9:00 y luego te lo junta.</span></div>
     </div>
     <div class="lista"><div class="it"><span class="k" style="color:var(--tx2);font-size:13px">En el iPhone: Compartir → «Añadir a pantalla de inicio» para abrirlo como una app, a pantalla completa.</span></div></div>
     <div class="lista"><button class="it" id="salir" style="width:100%;color:#ff453a">Cerrar sesión</button></div>`, { top: false });
+  document.getElementById('fondoF').onclick = () => { const off = localStorage.getItem('aq-fondo') === 'off'; localStorage.setItem('aq-fondo', off ? 'on' : 'off'); if (off) location.reload(); else { document.querySelector('#movil .fondo .fc')?.remove(); vistaAjustes(); } };
   const ba = document.getElementById('avisos'); if (ba) ba.onclick = () => av === 'si' ? desactivarAvisos() : activarAvisos();
   document.getElementById('salir').onclick = async () => { if (confirm('¿Cerrar sesión?')) { await sb.auth.signOut(); location.hash = '#/'; location.reload(); } };
 }

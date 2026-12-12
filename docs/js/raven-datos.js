@@ -90,7 +90,8 @@ export async function cargarCuentas() {
 }
 export async function cargarMio() {
   const yo = S.yo[S.plat]; if (!yo) return;
-  const [l, s, m] = await Promise.all([
+  const [mo, l, s, m] = await Promise.all([
+    S.yo.of ? sb.from('mensajes').select('id', { count: 'exact', head: true }).eq('para', S.yo.of.id).eq('leido', false) : { count: 0 },
     sb.from('likes').select('post_id,comentario_id').eq('cuenta_id', yo.id),
     sb.from('seguimientos').select('seguido').eq('seguidor', yo.id),
     sb.from('mensajes').select('id', { count: 'exact', head: true }).eq('para', yo.id).eq('leido', false),
@@ -99,7 +100,7 @@ export async function cargarMio() {
   S.likesC = new Set((l.data || []).filter(x => x.comentario_id).map(x => x.comentario_id));
   S.sigo = new Set((s.data || []).map(x => x.seguido));
   S.noLeidos = m.count || 0;
-  if (S.yo.of) { const r = await sb.from('mensajes').select('id', { count: 'exact', head: true }).eq('para', S.yo.of.id).eq('leido', false); S.noLeidosOf = r.count || 0; }
+  S.noLeidosOf = mo.count || 0;
 }
 
 export async function traerPosts(q) {

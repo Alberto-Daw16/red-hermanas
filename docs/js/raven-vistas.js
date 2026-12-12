@@ -51,6 +51,26 @@ export async function pintarHome() {
   } catch (e) { console.warn(e); }
 }
 
+/* ---------- fondo del inicio: carrusel con fotos de ellas (12/12) ----------
+   Fotos de los posts de las hermanas en Raven; cambia cada 14 s con fundido, solo con el inicio a la vista. Ajustes → «Fondo con fotos» lo apaga. */
+export async function carruselFondo() {
+  if (localStorage.getItem('aq-fondo') === 'off') return;
+  const fondo = document.querySelector('#movil .fondo'); if (!fondo || fondo.querySelector('.fc')) return;
+  const her = [...S.cuentas.values()].filter(c => c.tipo === 'hermana').map(c => c.id);
+  if (!her.length) return;
+  const { data } = await sb.from('posts').select('imagen_url').in('cuenta_id', her).not('imagen_url', 'is', null).order('creado', { ascending: false }).limit(30);
+  const rutas = [...new Set((data || []).map(p => p.imagen_url))].slice(0, 12);
+  if (rutas.length < 2) return;
+  await firmar(rutas);
+  const urls = rutas.map(r => S.urls.get(r)).filter(Boolean).sort(() => Math.random() - .5);
+  const fc = document.createElement('div'); fc.className = 'fc';
+  fc.innerHTML = '<img alt=""><img alt="">'; fondo.prepend(fc);
+  const [a, b] = fc.querySelectorAll('img'); let i = 0, cara = a;
+  const poner = () => { const otra = cara === a ? b : a; otra.onload = () => { otra.classList.add('on'); cara.classList.remove('on'); cara = otra; }; otra.src = urls[i++ % urls.length]; };
+  poner();
+  setInterval(() => { if (!document.hidden && !S.appAbierta && localStorage.getItem('aq-fondo') !== 'off') poner(); }, 14000);
+}
+
 /* ---------- abrir y cerrar apps ---------- */
 export function abrirApp(id) {
   if (S.appAbierta === id) return;
