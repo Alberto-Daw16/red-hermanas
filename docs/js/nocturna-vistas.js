@@ -27,9 +27,9 @@ export async function vistaNocDescubrir() {
       <button class="nenc ${pend ? 'pend' : ''}" id="enc">${svg('moneda')}<span>${pend ? `${pend} encargo${pend > 1 ? 's' : ''} por cobrar` : 'Encargos de hoy'}</span></button>
     </div>
     <div class="nsec"><span>Creadoras</span><a href="#/nocturna/ranking">Ranking ${svg('chev')}</a></div>
-    <div class="ngrid">${lista.map(c => { const ban = c.banner_url && S.urls.get(c.banner_url); const v = V.get(c.id) || nivelVinculo(0); return `<a class="ncard" href="#/nocturna/c/${esc(c.usuario)}">
-      <div class="nfoto">${ban ? `<img src="${esc(ban)}" alt="" loading="lazy">` : ''}<span class="nlvl n${v.n}">${esc(v.nombre)}</span></div>
-      <div class="ninfo">${avatar(c)}<div class="cuerpo"><div class="n">${esc(c.nombre)}</div><div class="u">@${esc(c.usuario)}</div></div></div>
+    <div class="ngrid">${lista.map(c => { const por = (c.avatar_url && S.urls.get(c.avatar_url)) || (c.banner_url && S.urls.get(c.banner_url)); const v = V.get(c.id) || nivelVinculo(0); return `<a class="ncard" href="#/nocturna/c/${esc(c.usuario)}">
+      <div class="nfoto">${por ? `<img src="${esc(por)}" alt="" loading="lazy">` : ''}<span class="nlvl n${v.n}">${esc(v.nombre)}</span></div>
+      <div class="ninfo"><div class="cuerpo"><div class="n">${esc(c.nombre)}</div><div class="u">@${esc(c.usuario)}</div></div></div>
       <div class="npie">${suscrito.has(c.id) ? '<span class="chip-sus">Suscrito</span>' : `<span class="chip-precio">${eur(precioDe(c))}/mes</span>`}<i class="vbar"><b style="width:${Math.round(v.prog * 100)}%"></b></i></div></a>`; }).join('')}</div>`;
   document.getElementById('enc').onclick = () => hojaEncargos(vistaNocDescubrir);
 }

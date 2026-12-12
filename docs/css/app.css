@@ -406,7 +406,7 @@ td.num,th.num{text-align:right}
 .ngrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 20px}
 .ncard{display:flex;flex-direction:column;background:#150c12;border:1px solid rgba(255,61,139,.16);clip-path:var(--corte);overflow:hidden}
 .nfoto{position:relative;aspect-ratio:4/5;background:radial-gradient(70% 90% at 20% 30%,rgba(255,61,139,.45),transparent),radial-gradient(60% 80% at 85% 60%,rgba(122,44,255,.4),transparent),#1a0f1f}
-.nfoto img{width:100%;height:100%;object-fit:cover;display:block}
+.nfoto img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .nfoto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,7,9,.95))}
 .nlvl{position:absolute;left:8px;top:8px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.2)}
 .n1{color:#d8c7d0}.n2{color:#ffb3cf}.n3{color:var(--rosa)}.n4{color:var(--brasa)}.n5{color:#ffd36e;text-shadow:0 0 8px rgba(255,211,110,.6)}
