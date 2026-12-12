@@ -471,4 +471,23 @@ button.encx{width:100%;text-align:left;color:inherit;font:inherit}
 .fondo .fc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,7,9,.55) 0%,rgba(10,7,9,.15) 35%,rgba(10,7,9,.35) 65%,rgba(10,7,9,.85) 100%),radial-gradient(60% 40% at 50% 110%,rgba(255,106,61,.25),transparent)}
 .fondo:before,.fondo:after{z-index:1}
 @keyframes kenburns{from{transform:scale(1.06)}to{transform:scale(1.14) translateY(-1.5%)}}
+/* ranking de fotos (12/12) */
+.rtabs{display:flex;gap:6px;padding:12px 16px 0}
+.rtabs a{flex:1;text-align:center;padding:8px 0;font-family:var(--display);text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:var(--tx2);border-bottom:2px solid rgba(255,255,255,.08)}
+.rtabs a.on{color:#fff;border-color:var(--rosa);text-shadow:0 0 8px rgba(255,61,139,.6)}
+.tfg{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 12px}
+.tf{display:flex;flex-direction:column;background:#150c12;border:1px solid rgba(255,61,139,.16);clip-path:var(--corte);color:inherit}
+.tf.g{grid-column:1/-1}.tf.p1{border-color:rgba(255,211,110,.6);box-shadow:0 0 18px rgba(255,211,110,.15)}
+.tfi{position:relative;aspect-ratio:3/4;background:#1e1219;overflow:hidden}.tf.g .tfi{aspect-ratio:4/5}
+.tfi img{width:100%;height:100%;object-fit:cover;display:block}
+.tfi i{position:absolute;top:8px;left:8px;font-style:normal;font-family:var(--display);font-weight:800;font-size:22px;color:var(--brasa);text-shadow:0 2px 8px #000}
+.tf.p1 .tfi i{color:#ffd36e;font-size:30px}
+.tvoto{position:absolute;right:8px;top:8px;font-size:11px;font-weight:800;padding:3px 8px;background:var(--rosa);color:#fff;letter-spacing:.04em}
+.tfc{display:flex;flex-direction:column;padding:8px 10px}.tfc span{font-size:12px;color:var(--tx2)}
+.tfl{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px}.tfl .tf{flex:0 0 38%}
+.tuvoto{display:flex;align-items:center;gap:10px;margin:0 16px 14px;padding:10px 12px;background:#1e1219;border:1px dashed rgba(255,106,61,.45)}
+.tuvoto img{width:48px;height:60px;object-fit:cover}.tuvoto div{display:flex;flex-direction:column}.tuvoto span{font-size:12px;color:var(--tx2)}
+.fsem{margin-left:6px;font-size:11px;font-weight:800;color:#1a0f0a;background:linear-gradient(90deg,#ffd36e,var(--brasa));padding:2px 7px;white-space:nowrap}
+.votf{display:flex;align-items:center;gap:4px;margin-left:auto;font-weight:700;color:var(--tx2)}.votf .ico{width:18px;height:18px;fill:currentColor}
+.votf.on{color:#ffd36e}
 

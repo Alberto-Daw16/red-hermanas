@@ -8,7 +8,7 @@ export function navNoc() {
   const h = location.hash;
   return `<nav class="nav"><div class="in">
     <a href="#/nocturna" class="${h === '#/nocturna' || h.startsWith('#/nocturna/c/') ? 'on' : ''}">${svg('llama')}</a>
-    <a href="#/nocturna/ranking" class="${h === '#/nocturna/ranking' ? 'on' : ''}">${svg('corona')}</a>
+    <a href="#/nocturna/ranking" class="${h === '#/nocturna/ranking' || h === '#/nocturna/fotos' ? 'on' : ''}">${svg('corona')}</a>
     <a href="#/nocturna/md" class="${h.startsWith('#/nocturna/md') ? 'on' : ''}">${svg('sobre')}${S.noLeidosOf ? `<span class="punto">${S.noLeidosOf}</span>` : ''}</a>
     <a href="#/nocturna/monedero" class="${h === '#/nocturna/monedero' ? 'on' : ''}">${svg('cartera')}</a>
     <a href="#/">${svg('casa')}</a>
@@ -115,7 +115,7 @@ export async function vistaNocRanking() {
   const flecha = id => { const c = +extra.get(id); return !c ? '' : c > 0 ? `<em class="sube">▲${c}</em>` : `<em class="baja">▼${-c}</em>`; };
   const top = orden.slice(0, 3), resto = orden.slice(3);
   const fila = (c, i) => { const v = V.get(c.id) || nivelVinculo(0); return `<a class="rfila" href="#/nocturna/c/${esc(c.usuario)}"><span class="pos">${i + 1}</span>${avatar(c)}<div class="cuerpo"><div class="n">${esc(c.nombre)}</div><div class="u">Tu vínculo: ${esc(v.nombre)}</div></div><span class="rpt">${num(pts.get(c.id))}${flecha(c.id)}</span></a>`; };
-  cont().innerHTML = `<div class="podio">${[1, 0, 2].filter(i => top[i]).map(i => `<a class="pod p${i + 1}" href="#/nocturna/c/${esc(top[i].usuario)}">${avatar(top[i])}<b>${esc(top[i].nombre)}</b><span>${num(pts.get(top[i].id))}</span><i>${i + 1}</i></a>`).join('')}</div>
+  cont().innerHTML = `${tabsRanking('c')}<div class="podio">${[1, 0, 2].filter(i => top[i]).map(i => `<a class="pod p${i + 1}" href="#/nocturna/c/${esc(top[i].usuario)}">${avatar(top[i])}<b>${esc(top[i].nombre)}</b><span>${num(pts.get(top[i].id))}</span><i>${i + 1}</i></a>`).join('')}</div>
     <div class="nsec"><span>Clasificación</span><span class="mini">${criterio}</span></div>
     ${resto.map((c, k) => fila(c, k + 3)).join('') || '<div class="vacio">Cuando haya más creadoras, salen aquí.</div>'}`;
 }
@@ -144,7 +144,7 @@ export async function vistaMonedero() {
 
 export async function vistaNocturna(usuario = 'veenoir') {
   marco('', '<div class="cargando">Cargando…</div>', { top: false, nav: navNoc(), clase: 'noc' });
-  const [N, V] = await Promise.all([datosNoc(usuario), vinculos().catch(() => new Map())]);
+  const [N, V, VF] = await Promise.all([datosNoc(usuario), vinculos().catch(() => new Map()), votoFotos(usuario)]);
   if (!N) return cont().innerHTML = '<div class="vacio" style="padding-top:120px"><h2>Nocturna</h2>Esta creadora no existe.</div>';
   const vin = V.get(N.val.id) || nivelVinculo(0);
   const precio = precioDe(N.val);
@@ -176,11 +176,12 @@ export async function vistaNocturna(usuario = 'veenoir') {
       <div class="vs">${vin.falta ? `${vin.falta} puntos para «${esc(vin.siguiente)}» · suben con meses, propinas y mensajes` : 'Ya no hay nada más alto'}</div></div>
     <div class="gasto">Monedero: <b style="color:var(--tx)">${eur(N.saldo)}</b> · llevas gastado ${eur(N.gastado)} · <a href="#/nocturna/monedero">ganar o recargar</a></div>
     <div id="muro">${N.posts.map(p => `<article class="nocp">
-      <div class="cab">${avatar(c)}<span class="n">${esc(c.nombre)}</span>${verif(c)}<span class="t">· ${hace(p.creado)}</span>${p.de_pago ? `<span class="t" style="margin-left:auto;color:#ff8ab8">${eur(p.precio)}</span>` : ''}</div>
+      <div class="cab">${avatar(c)}<span class="n">${esc(c.nombre)}</span>${verif(c)}<span class="t">· ${hace(p.creado)}</span>${VF.ganadoras.has(p.id) ? '<span class="fsem">★ Foto de la semana</span>' : ''}${p.de_pago ? `<span class="t" style="margin-left:auto;color:#ff8ab8">${eur(p.precio)}</span>` : ''}</div>
       ${p.texto ? `<div class="tx">${esc(p.texto)}</div>` : ''}
       ${mediaNoc(p, N)}
       <div class="acc"><button class="lk ${N.likes.has(p.id) ? 'on' : ''}" data-lko="${p.id}">${svg(N.likes.has(p.id) ? 'lkOn' : 'lk')}<span>${num(crece(p.likes_sim, p.creado, 4) + (N.likes.has(p.id) ? 1 : 0))}</span></button>
-        <button data-tipp="${p.id}" style="font-weight:600">${eur(0).replace('0,00 ', '')} Propina</button></div>
+        <button data-tipp="${p.id}" style="font-weight:600">${eur(0).replace('0,00 ', '')} Propina</button>
+        ${(p.imagen_url || p.media_n) && VF.ok ? `<button class="votf ${VF.voto === p.id ? 'on' : ''}" data-votf="${p.id}">${svg('corona')}<span>${VF.voto === p.id ? 'Tu voto' : 'Votar'}</span></button>` : ''}</div>
     </article>`).join('') || '<div class="vacio">Aún no ha subido nada.</div>'}</div>`;
   const recargar = () => vistaNocturna(usuario);
   const bs = document.getElementById('sus');
@@ -195,7 +196,8 @@ export async function vistaNocturna(usuario = 'veenoir') {
   $app.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => elegirNivel(N, +b.dataset.tier, recargar));
   const bt = document.getElementById('tip'); if (bt) bt.onclick = () => propina(N, null, recargar);
   document.getElementById('muro').onclick = async e => {
-    const t = e.target.closest('[data-desb],[data-sus],[data-lko],[data-tipp]'); if (!t) return;
+    const t = e.target.closest('[data-desb],[data-sus],[data-lko],[data-tipp],[data-votf]'); if (!t) return;
+    if (t.dataset.votf) return votarFoto(+t.dataset.votf, recargar);
     if (t.dataset.sus) { const nm = +t.dataset.sus; if (nm > 0 && N.niveles.length) return elegirNivel(N, nm, recargar); return (document.getElementById('seguir') || document.getElementById('sus'))?.click(); }
     if (t.dataset.tipp) return N.sus || N.sigue ? propina(N, +t.dataset.tipp, recargar) : toast('Síguela primero');
     if (t.dataset.desb) {
@@ -278,4 +280,46 @@ function elegirNivel(N, k, alAcabar) {
       const r = await sb.from('suscripciones').insert({ creadora: c.id, nivel: k, meses: x, desde: ahora.toISOString(), hasta: hasta(x), renovar: true, precio: pr }); if (r.error) return r.error;
       toast('Suscrita'); alAcabar && alAcabar();
     }); });
+}
+
+/* ---------- Nocturna: ranking semanal de fotos y voto de Alberto (tablas ranking_fotos y votos_foto, SQL 008) ---------- */
+const lunes = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toLocaleDateString('sv-SE'); };
+const votoCerrado = () => { const d = new Date(); return d.getDay() === 0 && (d.getHours() * 60 + d.getMinutes()) >= 23 * 60 + 30; };  // se vota hasta el domingo 23:30
+const tabsRanking = on => `<div class="rtabs"><a href="#/nocturna/ranking" class="${on === 'c' ? 'on' : ''}">Creadoras</a><a href="#/nocturna/fotos" class="${on === 'f' ? 'on' : ''}">Top fotos</a></div>`;
+async function votoFotos(usuario) {
+  const c = [...S.cuentas.values()].find(x => x.plataforma === 'of' && x.usuario === usuario);
+  const [g, v] = await Promise.all([
+    c ? sb.from('ranking_fotos').select('post_id').eq('cuenta_id', c.id).eq('puesto', 1) : { data: [] },
+    sb.from('votos_foto').select('post_id').eq('semana', lunes()).maybeSingle(),
+  ]);
+  return { ok: !v.error, ganadoras: new Set((g.data || []).map(x => x.post_id)), voto: v.data?.post_id || null };
+}
+async function votarFoto(postId, alAcabar) {
+  if (votoCerrado()) return toast('La votación de esta semana ya cerró (domingo 23:30)');
+  const { error } = await sb.from('votos_foto').upsert({ semana: lunes(), post_id: postId }, { onConflict: 'semana' });
+  if (error) return toast(error.message);
+  toast('Voto guardado · puedes cambiarlo hasta el domingo 23:30'); alAcabar && alAcabar();
+}
+export async function vistaNocTopFotos() {
+  marco('Ranking', '<div class="cargando">Cargando…</div>', { nav: navNoc(), clase: 'noc noc2', sub: 'Las fotos más deseadas de la semana' });
+  const [{ data: RF, error }, { data: vt }] = await Promise.all([
+    sb.from('ranking_fotos').select('*').order('semana', { ascending: false }).order('puesto').limit(40),
+    sb.from('votos_foto').select('post_id').eq('semana', lunes()).maybeSingle(),
+  ]);
+  if (error || !RF?.length) return cont().innerHTML = tabsRanking('f') + '<div class="vacio"><h2>Aún no hay top</h2>El primer ranking de fotos sale el lunes. Mientras, vota tu favorita desde el muro de cada creadora.</div>';
+  const ids = [...new Set(RF.map(r => r.post_id).concat(vt?.post_id ? [vt.post_id] : []))];
+  const { data: P } = await sb.from('v_posts2').select('id,imagen_url,texto,cuenta_id').in('id', ids);
+  const post = new Map((P || []).map(p => [p.id, p]));
+  await firmar((P || []).map(p => p.imagen_url));
+  const semanas = [...new Set(RF.map(r => r.semana))];
+  const fecha = s => { const d = new Date(s + 'T12:00:00'); return `${d.getDate()} ${MES[d.getMonth()]}`; };
+  const tarjeta = (r, grande) => { const p = post.get(r.post_id) || {}, c = cuenta(r.cuenta_id) || { nombre: '?', usuario: '' }, img = p.imagen_url && S.urls.get(p.imagen_url);
+    return `<a class="tf ${grande ? 'g' : ''} ${r.puesto === 1 ? 'p1' : ''}" href="#/nocturna/c/${esc(c.usuario)}"><div class="tfi">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}<i>${r.puesto}</i>${r.voto_alberto ? '<span class="tvoto">Tu voto</span>' : ''}</div>
+      <div class="tfc"><b>${esc(c.nombre)}</b><span>${num(Math.round(+r.puntos || 0))} pts · ♥ ${num(r.likes || 0)}</span></div></a>`; };
+  const ult = semanas[0], vp = vt?.post_id && post.get(vt.post_id), vimg = vp?.imagen_url && S.urls.get(vp.imagen_url);
+  cont().innerHTML = tabsRanking('f') + `
+    <div class="nsec"><span>Semana del ${fecha(ult)}</span><span class="mini">likes + desbloqueos + propinas</span></div>
+    <div class="tfg">${RF.filter(r => r.semana === ult).map(r => tarjeta(r, r.puesto === 1)).join('')}</div>
+    <div class="tuvoto">${vp ? `${vimg ? `<img src="${esc(vimg)}" alt="">` : ''}<div><b>Tu voto de esta semana</b><span>${esc(cuenta(vp.cuenta_id)?.nombre || '')} · puedes cambiarlo hasta el domingo 23:30</span></div>` : '<div><b>Aún no has votado esta semana</b><span>Toca «Votar» en cualquier foto del muro de una creadora.</span></div>'}</div>
+    ${semanas.slice(1).map(s => `<div class="nsec"><span>Semana del ${fecha(s)}</span></div><div class="tfl">${RF.filter(r => r.semana === s).map(r => tarjeta(r, false)).join('')}</div>`).join('')}`;
 }

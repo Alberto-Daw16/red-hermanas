@@ -1,6 +1,6 @@
 /* marco de las apps, rutas, inicio del móvil y vistas de Raven (Vox) */
 import { splash, vistaAgenda, vistaAjustes, vistaConsumo, vistaGaleria, vistaHilo, vistaHiloChat } from './apps-vistas.js';
-import { vistaMonedero, vistaNocChats, vistaNocDescubrir, vistaNocMD, vistaNocRanking, vistaNocturna } from './nocturna-vistas.js';
+import { vistaMonedero, vistaNocChats, vistaNocDescubrir, vistaNocMD, vistaNocRanking, vistaNocTopFotos, vistaNocturna } from './nocturna-vistas.js';
 import { activarAvisos, aligerar, editarPerfil, enganchar, estadoAvisos, hoja, propina, redactar } from './raven-acciones.js';
 import { S, archivados, archivar, cargarCuentas, cargarMio, crece, cuando, cuenta, enDirecto, espectadores, firmar, nResp, postDirecto, proximos, sb, traerPosts } from './raven-datos.js';
 import { $app, $home, $movil, APPS, DOCK, R, avatar, bannerDirecto, cont, esc, hace, htmlPost, icono, num, svg, texto, toast, verif } from './raven-html.js';
@@ -151,7 +151,7 @@ export async function ruta() {
       case 'hilo': return r ? vistaHiloChat(r) : vistaHilo();
       case 'agenda': return vistaAgenda();
       case 'ajustes': return vistaAjustes();
-            case 'nocturna': { let m; if ((m = r.match(/^c\/(.+)$/))) return vistaNocturna(m[1]); if ((m = r.match(/^md\/(.+)$/))) return vistaNocMD(m[1]); if (r === 'md') return vistaNocChats(); if (r === 'monedero') return vistaMonedero(); if (r === 'ranking') return vistaNocRanking(); return vistaNocDescubrir(); }
+            case 'nocturna': { let m; if ((m = r.match(/^c\/(.+)$/))) return vistaNocturna(m[1]); if ((m = r.match(/^md\/(.+)$/))) return vistaNocMD(m[1]); if (r === 'md') return vistaNocChats(); if (r === 'monedero') return vistaMonedero(); if (r === 'ranking') return vistaNocRanking(); if (r === 'fotos') return vistaNocTopFotos(); return vistaNocDescubrir(); }
       case 'galeria': return vistaGaleria();
       case 'sonar': return splash('sonar', 'Sonar', 'Los covers y canciones de Yoruha, cuando Shiro empiece a sacarlos.');
     }
