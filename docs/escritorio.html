@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Akelarre · Raven</title>
+<link rel="stylesheet" href="css/app.css?v=2026-12-12.2">
+<link rel="stylesheet" href="css/escritorio.css?v=2026-12-14.1">
+<script type="importmap">
+{ "imports": {
+  "./js/app.js": "./js/app.pc.js?v=2026-12-14.1",
+  "./js/acceso.js": "./js/acceso.pc.js?v=2026-12-14.1",
+  "./js/raven-datos.js": "./js/raven-datos.pc.js?v=2026-12-14.1",
+  "./js/raven-html.js": "./js/raven-html.js?v=2026-12-12.2",
+  "./js/raven-acciones.js": "./js/raven-acciones.js?v=2026-12-12.2",
+  "./js/raven-vistas.js": "./js/raven-vistas.pc.js?v=2026-12-14.1",
+  "./js/nocturna-vistas.js": "./js/nocturna-vistas.js?v=2026-12-12.2",
+  "./js/apps-vistas.js": "./js/apps-vistas.js?v=2026-12-12.2",
+  "./js/escritorio.js": "./js/escritorio.js?v=2026-12-14.1"
+} }
+</script>
+</head>
+<body class="escritorio">
+<div id="movil">
+  <div id="home"></div>
+  <div class="app oculta" id="app"></div>
+  <div id="inicioEscritorio" role="status">Abriendo Raven…</div>
+</div>
+<script type="module">
+  import('./js/app.js').catch(() => {
+    document.getElementById('inicioEscritorio').textContent = 'No se pudo abrir Raven. Comprueba la conexión y recarga Akelarre.';
+  });
+</script>
+</body>
+</html>
